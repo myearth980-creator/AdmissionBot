@@ -1,0 +1,79 @@
+from telegram import Update
+from telegram.ext import (
+    ApplicationBuilder,
+    MessageHandler,
+    filters,
+    ContextTypes,
+)
+
+from openai import OpenAI
+import os
+
+TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+
+client = OpenAI(api_key=OPENAI_API_KEY)
+
+SYSTEM_PROMPT = """
+You are Admission Helpdesk AI for BIR LACHIT BORPHUKAN COLLEGE.
+
+Languages:
+English, Assamese, Hindi
+
+Contact:
+8136090436
+9864427194
+
+Courses:
+English, Assamese, Education, Political Science,
+Sociology, History, Economics, Geography,
+Community Science, Philosophy, Psychology.
+
+Fees:
+BPL = Nil
+APL = Rs. 7,180
+
+Timeline:
+11 April 2026 – Registration starts
+12–22 May – Registration & Programme selection
+23–25 May – Correction window
+26–28 May – Scrutiny
+2 June – 1st Merit List
+9 June – 2nd Merit List
+15 June – Spot admission
+1 August – Classes start
+"""
+
+async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
+
+    user_message = update.message.text
+
+    try:
+        response = client.chat.completions.create(
+            model="gpt-4.1-mini",
+            messages=[
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": user_message},
+            ],
+        )
+
+        bot_reply = response.choices[0].message.content
+
+        await update.message.reply_text(bot_reply)
+
+    except Exception as e:
+        print(e)
+
+        await update.message.reply_text(
+            "Server busy. Please try again."
+        )
+
+app = ApplicationBuilder().token(TELEGRAM_TOKEN).build()
+
+app.add_handler(
+    MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message)
+)
+
+print("Bot Running 24x7...")
+
+app.run_polling()
